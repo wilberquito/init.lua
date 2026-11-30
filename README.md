@@ -41,7 +41,7 @@ que eliges tú, con un orden fijo.
 | Quiero…                              | Tecla                      |
 | ------------------------------------ | -------------------------- |
 | Fijar el fichero actual              | `<leader>a`                |
-| Ver / reordenar / borrar la lista    | `Ctrl+e` (es un buffer: `dd`, mover líneas, `:w` o `q`) |
+| Ver / reordenar / borrar la lista    | `<leader>e` (es un buffer: `dd`, mover líneas, `:w` o `q`) |
 | Ir al fichero 1, 2, 3, 4             | `<leader>1` … `<leader>4`  |
 
 ## 4. Volver a donde estaba

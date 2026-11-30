@@ -2,9 +2,9 @@
 -- Bufferline cycles through EVERY open buffer; harpoon is the short list you
 -- chose on purpose, and its order never changes under you.
 --
--- Keys checked against every existing <leader> mapping: `a` and `1`-`4` were
--- free (`h` is gitsigns' hunk group). <C-e> natively scrolls one line, which
--- <C-d>/<C-u> already cover.
+-- Keys checked against every existing <leader> mapping: `a`, `e` and
+-- `1`-`4` were free (`h` is gitsigns' hunk group). Harpoon's usual <C-e> is left
+-- alone on purpose: it is vim's native one-line scroll, the pair of <C-y>.
 local function harpoon()
   return require("harpoon")
 end
@@ -26,7 +26,7 @@ return {
         desc = "Harpoon: add file",
       },
       {
-        "<C-e>",
+        "<leader>e",
         function()
           harpoon().ui:toggle_quick_menu(harpoon():list())
         end,
