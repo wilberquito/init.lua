@@ -99,6 +99,30 @@ subes tres veces con `Ctrl+t`, sin perderte en la jumplist.
 | Árbol de ficheros                    | `<leader>t`                |
 | Yazi en el proyecto / en el fichero  | `<leader>n` / `<leader>N`  |
 
+## 8. LaTeX (vimtex)
+
+Al abrir un `.tex` arranca `latexmk -pvc`: basta con guardar para que el PDF
+se recompile y el visor (Skim en macOS, zathura en Linux) se recargue solo.
+
+| Quiero…                              | Tecla                      |
+| ------------------------------------ | -------------------------- |
+| Parar / reanudar la compilación      | `<leader>ll`               |
+| Que el PDF deje de seguir al cursor  | `<leader>lf` (otra vez: vuelve) |
+| Ver en el PDF dónde está el cursor   | `<leader>lv`               |
+| Del PDF al código                    | `Cmd+Shift+clic` / `Ctrl+clic` |
+| Errores de compilación               | `<leader>le`               |
+| Índice del documento                 | `<leader>lT`               |
+| Borrar ficheros auxiliares           | `<leader>lc`               |
+
+El PDF se abre solo tras la primera compilación y sigue al cursor: al pararte
+en una línea (también al cambiar de fichero) salta a ella. Para volver del PDF
+al código, con nvim abierto en el proyecto, hace falta configurar una vez:
+
+- **Skim** (macOS): Settings → Sync → Preset `Custom`, Command
+  `/opt/homebrew/bin/nvim`, Arguments
+  `--headless -c "VimtexInverseSearch %line '%file'"`.
+- **zathura** (Linux): nada, vimtex lo arranca ya configurado.
+
 ## Flujo recomendado
 
 1. Empiezas una tarea: abre los 2-4 ficheros clave con `<leader>ff` y fíjalos
