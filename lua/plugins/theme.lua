@@ -7,6 +7,10 @@ return {
         config = function()
             require("catppuccin").setup({
                 flavour = "mocha",
+                -- Normal sin fondo: deja ver la transparencia de Ghostty en vez
+                -- de tapar la ventana con un bloque opaco de `base`. Floats y
+                -- bufferline conservan su propio fondo.
+                transparent_background = true,
                 -- Un escalon mas abajo que `base`, sin inventar ningun color:
                 -- `crust` #11111b ya existe en la paleta y no lo estabamos
                 -- usando en ningun lado. Medido con el texto #cdd6f4:
