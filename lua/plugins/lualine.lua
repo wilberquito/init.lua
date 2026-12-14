@@ -23,6 +23,25 @@ local function special_buffer_label()
   return special_buffers[ft] or special_buffers[bt] or (ft ~= "" and ft) or "Buffer"
 end
 
+-- Word count of the visual selection, shown only while selecting.
+--
+-- Why this exists: `g<C-g>` prints the same count, but as a message, and noice
+-- shows messages as a toast that is gone in about two seconds. Here the count
+-- stays in the bar for as long as the selection does, and follows it as it
+-- grows: lualine refreshes on CursorMoved and ModeChanged.
+--
+-- `wordcount()` only has `visual_words` while Visual mode is active, hence the
+-- `cond`. "\22" is CTRL-V, the block-wise Visual mode.
+local function in_visual_mode()
+  local mode = vim.fn.mode()
+  return mode == "v" or mode == "V" or mode == "\22"
+end
+
+local function selection_word_count()
+  local words = vim.fn.wordcount().visual_words or 0
+  return words == 1 and "1 word" or (words .. " words")
+end
+
 return {
   {
     "nvim-lualine/lualine.nvim",
@@ -69,8 +88,10 @@ return {
           },
           "diagnostics",
         },
-        -- Right: filetype, cursor position, percentage and the clock
+        -- Right: selection word count, filetype, cursor position, percentage
+        -- and the clock
         lualine_x = {
+          { selection_word_count, cond = in_visual_mode },
           {
             "filetype",
             -- "NvimTree" / "help" next to a buffer that is not a file is just
