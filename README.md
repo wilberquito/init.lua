@@ -95,6 +95,7 @@ subes tres veces con `Ctrl+t`, sin perderte en la jumplist.
 | Quiero…                              | Tecla                      |
 | ------------------------------------ | -------------------------- |
 | Moverme entre splits                 | `Ctrl+h/j/k/l`             |
+| Redimensionar / intercambiar splits  | `<leader>w`, luego `h/j/k/l` · `H/J/K/L` (`Esc` sale) |
 | Maximizar / restaurar el split       | `<leader>z`                |
 | Árbol de ficheros                    | `<leader>t`                |
 | Yazi en el proyecto / en el fichero  | `<leader>n` / `<leader>N`  |

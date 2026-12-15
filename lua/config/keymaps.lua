@@ -41,10 +41,129 @@ map("n", "<C-i>", "<C-i>zt", "Jump forward (top)")
 -- never waits `timeoutlen` for a second key.
 map("n", "<leader><leader>", "<C-^>", "Alternate buffer")
 
--- Save and close
-map("n", "<leader>w", "<cmd>write<CR>", "Write buffer")
+-- Close
 map("n", "<leader>q", "<cmd>quit<CR>", "Quit window")
 map("n", "<leader>x", "<cmd>bdelete<CR>", "Close buffer")
+
+-- Window mode: <leader>w, then keep pressing -- like tmux `bind -r`.
+--
+--   h/j/k/l (or arrows)  push the border that way: 5 columns / 2 lines, the
+--                        same steps as tmux prefix + arrow
+--   H/J/K/L              swap with the window that way; the cursor goes with
+--                        the buffer (tmux prefix + H/J/K/L does the same)
+--   =                    make every window the same size
+--   <Esc>                leave; any other key leaves AND runs as usual
+--
+-- The keys inside the mode are read with getcharstr(), not mapped, so
+-- <leader>w stays a leaf and never waits `timeoutlen` (same trap as <leader>n).
+
+-- Moves a border like tmux `resize-pane -L/-R/-U/-D`, not "grow/shrink": with
+-- a window to the right, `l` widens this one; in the rightmost window the only
+-- border is the left one, so `l` pushes it right and this window narrows.
+local function resize(dir)
+  local horizontal = dir == "h" or dir == "l"
+  local fwd, back = horizontal and "l" or "j", horizontal and "h" or "k"
+  local cur = vim.fn.winnr()
+  local has_next = vim.fn.winnr(fwd) ~= cur
+  -- Alone on this axis: there is no border to push, and `:resize` on a
+  -- full-height window would grow the command line instead.
+  if not has_next and vim.fn.winnr(back) == cur then
+    return
+  end
+  local grow = (dir == fwd) == has_next
+  local step = horizontal and 5 or 2
+  vim.cmd((horizontal and "vertical " or "") .. "resize " .. (grow and "+" or "-") .. step)
+end
+
+-- Swaps BUFFERS, not windows: both windows keep their size and place, only the
+-- content moves. Special buffers (nvim-tree, help, terminal, quickfix) have a
+-- `buftype` and are never swapped.
+local function swap(dir)
+  local cur = vim.api.nvim_get_current_win()
+  local other = vim.fn.win_getid(vim.fn.winnr(dir))
+  if other == cur then
+    return
+  end
+  local cur_buf = vim.api.nvim_win_get_buf(cur)
+  local other_buf = vim.api.nvim_win_get_buf(other)
+  if vim.bo[cur_buf].buftype ~= "" or vim.bo[other_buf].buftype ~= "" then
+    return
+  end
+  local cur_view = vim.fn.winsaveview()
+  local other_view = vim.api.nvim_win_call(other, vim.fn.winsaveview)
+  vim.api.nvim_win_set_buf(cur, other_buf)
+  vim.api.nvim_win_set_buf(other, cur_buf)
+  vim.api.nvim_win_call(cur, function()
+    vim.fn.winrestview(other_view)
+  end)
+  vim.api.nvim_set_current_win(other)
+  vim.fn.winrestview(cur_view)
+end
+
+local window_mode_actions = {
+  ["="] = function()
+    vim.cmd.wincmd("=")
+  end,
+}
+for _, dir in ipairs({ "h", "j", "k", "l" }) do
+  window_mode_actions[dir] = function()
+    resize(dir)
+  end
+  window_mode_actions[dir:upper()] = function()
+    swap(dir)
+  end
+end
+for key, dir in pairs({ ["<Left>"] = "h", ["<Down>"] = "j", ["<Up>"] = "k", ["<Right>"] = "l" }) do
+  window_mode_actions[vim.api.nvim_replace_termcodes(key, true, false, true)] = window_mode_actions[dir]
+end
+
+local function window_mode()
+  -- A hint in the corner, so the mode is visible. Not focused, not entered.
+  local hint = " hjkl resize · HJKL swap · = equal · Esc done "
+  local buf = vim.api.nvim_create_buf(false, true)
+  vim.bo[buf].bufhidden = "wipe"
+  vim.api.nvim_buf_set_lines(buf, 0, -1, false, { hint })
+  local win = vim.api.nvim_open_win(buf, false, {
+    relative = "editor",
+    anchor = "SE",
+    row = vim.o.lines - vim.o.cmdheight - 2,
+    col = vim.o.columns,
+    width = vim.fn.strdisplaywidth(hint),
+    height = 1,
+    style = "minimal",
+    border = "rounded",
+    focusable = false,
+    zindex = 250,
+    noautocmd = true,
+  })
+
+  local leftover
+  while true do
+    vim.cmd.redraw()
+    -- pcall: <C-c> raises "Keyboard interrupt" out of getcharstr().
+    local ok, key = pcall(vim.fn.getcharstr)
+    local action = ok and window_mode_actions[key]
+    if not action then
+      leftover = ok and key or nil
+      break
+    end
+    local done, err = pcall(action)
+    if not done then
+      vim.notify(err, vim.log.levels.ERROR)
+      break
+    end
+  end
+
+  pcall(vim.api.nvim_win_close, win, true)
+  -- Like tmux ending a repeat: the key that is not part of the mode still
+  -- does its normal job. <Esc> only leaves. "i" puts it BEFORE whatever is
+  -- still waiting in typeahead (fast typing, pastes), so the order survives.
+  if leftover and leftover ~= vim.api.nvim_replace_termcodes("<Esc>", true, false, true) then
+    vim.api.nvim_feedkeys(leftover, "im", false)
+  end
+end
+
+map("n", "<leader>w", window_mode, "Window mode (hjkl resize, HJKL swap)")
 
 -- Command-line window -> telescope pickers
 --
